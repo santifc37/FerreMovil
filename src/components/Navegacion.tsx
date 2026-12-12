@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -39,7 +40,19 @@ export default function Navegacion() {
           </Link>
         ))}
 
-        <button type="button" className="fm-nav-salir" onClick={() => void salir()}>
+        <a
+          href="https://ferrehaymar.vercel.app/dashboard"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Inventario Ferrehaymar
+        </a>
+
+        <button
+          type="button"
+          className="fm-nav-salir"
+          onClick={() => void salir()}
+        >
           Salir
         </button>
       </div>
