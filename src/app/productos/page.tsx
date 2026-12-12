@@ -48,6 +48,10 @@ export default function ProductosPage() {
   >(null);
   const [codigoNuevo, setCodigoNuevo] = useState<string | undefined>();
 
+  const [productoPorDesactivar, setProductoPorDesactivar] =
+    useState<ProductoCatalogo | null>(null);
+  const [desactivando, setDesactivando] = useState(false);
+
   const [escaneando, setEscaneando] = useState(false);
   const [codigoDesconocido, setCodigoDesconocido] = useState<string | null>(
     null
@@ -235,24 +239,29 @@ export default function ProductosPage() {
     await cargar();
   }
 
-  async function desactivar(producto: ProductoCatalogo) {
-    const confirmado = window.confirm(
-      `¿Desactivar "${producto.nombre}"? Dejará de aparecer para vender, pero su historial se conserva.`
-    );
-
-    if (!confirmado) {
+  async function desactivar() {
+    if (!productoPorDesactivar || desactivando) {
       return;
     }
 
+    const producto = productoPorDesactivar;
+
+    setDesactivando(true);
     setAviso("");
     setError("");
 
     try {
-      await api(`/productos/${producto.id}/desactivar`, { metodo: "PATCH" });
+      await api(`/productos/${producto.id}/desactivar`, {
+        metodo: "PATCH",
+      });
+
+      setProductoPorDesactivar(null);
       setAviso(`Se desactivó "${producto.nombre}".`);
       await cargar();
     } catch (err) {
       setError(mensajeDeError(err, "No se pudo desactivar el producto."));
+    } finally {
+      setDesactivando(false);
     }
   }
 
@@ -524,7 +533,7 @@ export default function ProductosPage() {
                     <button
                       type="button"
                       className="fm-btn fm-btn-peligro"
-                      onClick={() => void desactivar(producto)}
+                      onClick={() => setProductoPorDesactivar(producto)}
                     >
                       Desactivar
                     </button>
@@ -565,6 +574,71 @@ export default function ProductosPage() {
           onCerrar={() => setEscaneando(false)}
         />
       )}
+
+      {productoPorDesactivar && (
+        <div
+          className="fm-modal-fondo"
+          onClick={(evento) => {
+            if (
+              evento.target === evento.currentTarget &&
+              !desactivando
+            ) {
+              setProductoPorDesactivar(null);
+            }
+          }}
+        >
+          <section
+            className="fm-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="titulo-desactivar"
+          >
+            <div className="fm-modal-cabecera">
+              <h2 id="titulo-desactivar">Desactivar producto</h2>
+
+              <button
+                type="button"
+                className="fm-cerrar"
+                aria-label="Cerrar"
+                disabled={desactivando}
+                onClick={() => setProductoPorDesactivar(null)}
+              >
+                ×
+              </button>
+            </div>
+
+            <p>
+              ¿Deseas desactivar{" "}
+              <strong>{productoPorDesactivar.nombre}</strong>?
+            </p>
+
+            <p>
+              Dejará de aparecer para vender, pero su historial se conservará.
+            </p>
+
+            <div className="fm-modal-pie">
+              <button
+                type="button"
+                className="fm-btn fm-btn-claro"
+                disabled={desactivando}
+                onClick={() => setProductoPorDesactivar(null)}
+              >
+                Cancelar
+              </button>
+
+              <button
+                type="button"
+                className="fm-btn fm-btn-peligro"
+                disabled={desactivando}
+                onClick={() => void desactivar()}
+              >
+                {desactivando ? "Desactivando..." : "Sí, desactivar"}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </main>
   );
 }
+
